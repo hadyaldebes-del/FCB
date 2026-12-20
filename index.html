@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcelona season tracker</title>
+<meta name="claude:search" content="An unofficial fan website tracking FC Barcelona's La Liga performance, updated daily. It shows league position, points, record and goals, a points-race chart against last season's pace, points per game for every season since 2015-16, the top of the league table and every result this season. Deep blue and garnet bands with gold accents, like a football stats page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--blue:light-dark(#0b3d91,#0a2a63);--garnet:light-dark(#a50044,#7d0034);--gold:#edbb00;--bg:light-dark(#f6f7fb,#0b1020);--card:light-dark(#fff,#141a2e);--ink:light-dark(#0c1226,#eef1fa);--mute:light-dark(#5a6178,#9aa3bd);--line:light-dark(#e1e4ee,#252c45);--win:light-dark(#178a4c,#3ccf7e);--draw:light-dark(#b07800,#edbb00);--loss:light-dark(#c4213b,#ff6b81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig b{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(90deg,var(--blue) 0 50%,var(--garnet) 50% 100%);color:#fff;padding:36px 0 30px}
+.kicker{font-size:14px;opacity:.85;margin:0 0 10px}
+.hero h1{font-size:clamp(34px,6vw,54px);max-width:18ch}
+.lede{font-size:17px;opacity:.92;max-width:60ch;margin:12px 0 26px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;background:rgba(255,255,255,.18);border-radius:10px;overflow:hidden}
+.fig{background:rgba(5,15,45,.55);padding:14px 16px}
+.fig span{display:block;font-size:13px;opacity:.8}
+.fig b{display:block;font-size:clamp(30px,4.5vw,42px);font-variant-numeric:tabular-nums;margin-top:2px}
+.fig small{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.fig .gold{color:var(--gold)}
+.form{display:flex;gap:4px;margin-top:6px}
+.chip{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;font:600 12px Barlow,sans-serif;color:#fff}
+.W{background:var(--win)}.D{background:var(--draw)}.L{background:var(--loss)}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">FC Barcelona · La Liga <span id="season"></span> · unofficial fan tracker</p>
+    <h1 id="headline">Barcelona this season</h1>
+    <p class="lede" id="lede"></p>
+    <div class="figs">
+      <div class="fig"><span>Position</span><b class="gold" id="f-pos"></b><small>of 20 teams</small></div>
+      <div class="fig"><span>Points</span><b id="f-pts"></b><small id="f-played"></small></div>
+      <div class="fig"><span>Won · drawn · lost</span><b id="f-rec"></b><div class="form" id="f-form" aria-label="Last five results"></div></div>
+      <div class="fig"><span>Goals for · against</span><b id="f-goals"></b><small id="f-gd"></small></div>
+      <div class="fig"><span>Points per game</span><b id="f-ppg"></b><small id="f-ppg2"></small></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:28px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+.card h2{font-size:clamp(24px,3.4vw,32px)}
+.note{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:6px}
+.sw{display:inline-block;width:18px;border-top:3px solid var(--garnet);vertical-align:middle;margin-right:6px}
+.sw.ref{border-top:2px dashed var(--mute)}
+#race{position:relative}
+#race svg{display:block;width:100%;height:280px}
+#race text{fill:var(--mute);font:13px Barlow,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+</style>
+<main class="wrap">
+  <section class="card" id="race-card">
+    <h2>The points race</h2>
+    <p class="note">League points after each match, against last season's points-per-game pace over 38 matches.</p>
+    <div class="legend"><span><i class="sw"></i>This season</span><span><i class="sw ref"></i>Last season's pace</span></div>
+    <div id="race"><svg role="img" aria-label="Cumulative points by match this season compared with last season's pace"></svg><div class="tip" hidden></div></div>
+  </section>
+
+<style>
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;align-items:center;gap:10px;font-size:15px}
+.bar .t{height:22px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--blue)}
+.bar.title .t i{background:var(--garnet)}
+.bar.now .t i{background:var(--gold)}
+.bar .v{font-variant-numeric:tabular-nums}
+.bar .v small{color:var(--mute)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+</style>
+  <section class="card" id="seasons">
+    <h2>Season by season</h2>
+    <p class="note">League points per game since 2015-16. Three points a game is a perfect season.</p>
+    <div class="key"><span><i style="background:var(--garnet)"></i>Champions</span><span><i style="background:var(--blue)"></i>Other finish</span><span><i style="background:var(--gold)"></i>This season so far</span></div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.two .card{margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right}
+tr.me td{font-weight:600;background:light-dark(#fff6d6,#2a2410)}
+.res{max-height:460px;overflow-y:auto}
+</style>
+  <div class="two">
+    <section class="card" id="table">
+      <h2>La Liga table</h2>
+      <p class="note">Top six.</p>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">Pts</th></tr></thead><tbody id="tbl"></tbody></table></div>
+    </section>
+    <section class="card" id="results">
+      <h2>Every result</h2>
+      <p class="note">League matches this season, newest first.</p>
+      <div class="scroll res"><table><thead><tr><th>Date</th><th></th><th>Opponent</th><th class="n">Score</th><th></th><th class="n">Pts</th></tr></thead><tbody id="res"></tbody></table></div>
+    </section>
+  </div>
+</main>
+
+<style>
+footer{color:var(--mute);font-size:14px;padding:18px 0 40px}
+</style>
+<footer class="wrap"><p id="foot">Loading the latest data…</p><p>Unofficial fan page, not affiliated with FC Barcelona or LaLiga. League matches only; Champions League and Copa del Rey are not counted. Updated every morning (Kuwait time).</p></footer>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord = (n) => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const dfmt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+let D = null;
+
+function render(d) {
+  D = d;
+  const t = d.table.slice().sort((a, b) => a.rank - b.rank);
+  const me = t.find((r) => r.team === 'Barcelona');
+  const m = d.matches.slice().sort((a, b) => a.match - b.match);
+  const last = d.seasons.slice().sort((a, b) => a.season < b.season ? -1 : 1).pop();
+  const lastPpg = last.pts / last.played;
+  const gf = m.reduce((s, x) => s + x.gf, 0), ga = m.reduce((s, x) => s + x.ga, 0);
+  $('season').textContent = d.season;
+  if (me) {
+    const other = me.rank === 1 ? t[1] : t[0];
+    const gap = Math.abs(me.pts - other.pts);
+    const ppg = me.played ? me.pts / me.played : 0;
+    $('headline').textContent = me.rank === 1
+      ? (gap ? `Barcelona lead La Liga by ${gap} point${gap === 1 ? '' : 's'}` : 'Barcelona top La Liga on goal difference')
+      : `Barcelona are ${ord(me.rank)}, ${gap} point${gap === 1 ? '' : 's'} off the top`;
+    $('lede').textContent = `${me.pts} points from ${me.played} matches, ${me.rank === 1 ? 'clear of' : 'behind'} ${other.team} on ${other.pts}. That's ${ppg.toFixed(2)} points a game, ${ppg >= lastPpg ? 'ahead of' : 'behind'} last season's title-winning rate of ${lastPpg.toFixed(2)}.`;
+    $('f-pos').textContent = ord(me.rank);
+    $('f-pts').textContent = me.pts;
+    $('f-played').textContent = `after ${me.played} matches`;
+    $('f-rec').textContent = `${me.won} · ${me.drawn} · ${me.lost}`;
+    $('f-ppg').textContent = ppg.toFixed(2);
+    const diff = ppg - lastPpg;
+    $('f-ppg2').textContent = `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} vs ${last.season}`;
+  }
+  $('f-goals').textContent = `${gf} · ${ga}`;
+  $('f-gd').textContent = `goal difference ${gf - ga > 0 ? '+' : ''}${gf - ga}`;
+  $('f-form').innerHTML = m.slice(-5).map((x) => `<span class="chip ${esc(x.result)}" title="${esc(x.opponent)} ${x.gf}-${x.ga}">${esc(x.result)}</span>`).join('');
+
+  const rows = d.seasons.slice().sort((a, b) => a.season < b.season ? -1 : 1).map((s) => ({ s: s.season, ppg: s.pts / s.played, pts: s.pts, rank: s.rank, now: false }));
+  if (m.length) { const p = m.reduce((s, x) => s + x.pts, 0); rows.push({ s: d.season, ppg: p / m.length, pts: p, rank: null, now: true }); }
+  $('bars').innerHTML = rows.map((r) => `<div class="bar ${r.now ? 'now' : r.rank === 1 ? 'title' : ''}"><span>${esc(r.s)}</span><div class="t"><i style="width:${(r.ppg / 3 * 100).toFixed(1)}%"></i></div><span class="v">${r.ppg.toFixed(2)} <small>${r.now ? 'so far' : ord(r.rank) + ' · ' + r.pts + ' pts'}</small></span></div>`).join('');
+
+  $('tbl').innerHTML = t.slice(0, 6).map((r) => `<tr class="${r.team === 'Barcelona' ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.team)}</td><td class="n">${r.played}</td><td class="n">${r.won}</td><td class="n">${r.drawn}</td><td class="n">${r.lost}</td><td class="n">${r.pts}</td></tr>`).join('');
+  $('res').innerHTML = m.slice().reverse().map((x) => `<tr><td>${esc(dfmt(x.date))}</td><td>${x.venue === 'H' ? 'Home' : 'Away'}</td><td>${esc(x.opponent)}</td><td class="n">${x.gf}–${x.ga}</td><td><span class="chip ${esc(x.result)}">${esc(x.result)}</span></td><td class="n">${x.cum_pts}</td></tr>`).join('');
+
+  const up = new Date(d.updated);
+  $('foot').textContent = `Data last updated ${up.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuwait' })} (Kuwait time).`;
+  drawRace();
+}
+
+function drawRace() {
+  if (!D) return;
+  const svg = document.querySelector('#race svg'), tip = document.querySelector('#race .tip');
+  const W = svg.clientWidth || 600, H = 280, ml = 34, mr = 12, mt = 12, mb = 28, N = 38;
+  const m = D.matches.slice().sort((a, b) => a.match - b.match);
+  const last = D.seasons.slice().sort((a, b) => a.season < b.season ? -1 : 1).pop();
+  const lp = last.pts / last.played;
+  const ymax = Math.ceil(Math.max(lp * N, ...m.map((x) => x.cum_pts), 10) / 20) * 20;
+  const X = (v) => ml + v / N * (W - ml - mr), Y = (v) => H - mb - v / ymax * (H - mt - mb);
+  let s = '';
+  for (let v = 0; v <= ymax; v += 20) s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  const xt = W < 420 ? [0, 10, 20, 30, 38] : [0, 5, 10, 15, 20, 25, 30, 35, 38];
+  s += xt.map((v) => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join('');
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(N)}" y2="${Y(lp * N)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const pts = [[0, 0], ...m.map((x) => [x.match, x.cum_pts])];
+  s += `<polyline fill="none" stroke="var(--garnet)" stroke-width="3" points="${pts.map(([a, b]) => X(a) + ',' + Y(b)).join(' ')}"/>`;
+  s += m.map((x) => `<circle cx="${X(x.match)}" cy="${Y(x.cum_pts)}" r="4" fill="var(--${x.result === 'W' ? 'win' : x.result === 'D' ? 'draw' : 'loss'})" stroke="var(--card)"/>`).join('');
+  s += `<line id="hl" y1="${mt}" y2="${H - mb}" stroke="var(--mute)" visibility="hidden"/><rect id="hit" x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}" fill="transparent"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  const hl = svg.querySelector('#hl'), hit = svg.querySelector('#hit');
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.round((ev.clientX - r.left - ml) / (W - ml - mr) * N);
+    const x = m.find((q) => q.match === i) || (i > 0 ? m[m.length - 1] : null);
+    if (!x) { tip.hidden = true; hl.setAttribute('visibility', 'hidden'); return; }
+    hl.setAttribute('x1', X(x.match)); hl.setAttribute('x2', X(x.match)); hl.setAttribute('visibility', 'visible');
+    tip.textContent = '';
+    const a = document.createElement('div'); a.textContent = `Match ${x.match}: ${x.venue === 'H' ? 'vs' : 'at'} ${x.opponent} ${x.gf}–${x.ga}`;
+    const b = document.createElement('div'); b.style.color = 'var(--mute)'; b.textContent = `${x.cum_pts} pts · last season's pace ${Math.round(lp * x.match)}`;
+    tip.append(a, b); tip.hidden = false;
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(x.match) - tip.offsetWidth / 2)) + 'px';
+    tip.style.top = Math.max(0, Y(x.cum_pts) - tip.offsetHeight - 12) + 'px';
+  };
+  hit.addEventListener('pointermove', move);
+  hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { tip.hidden = true; hl.setAttribute('visibility', 'hidden'); });
+}
+
+const ro = new ResizeObserver(drawRace);
+ro.observe(document.querySelector('#race svg'));
+fetch('data.json', { cache: 'no-store' })
+  .then((r) => r.json())
+  .then(render)
+  .catch(() => { $('foot').textContent = 'The data could not be loaded. Try reloading the page.'; });
+}
+</script>
+</body>
+</html>
